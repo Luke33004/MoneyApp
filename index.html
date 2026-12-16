@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our money board</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Money">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#000,#f1f3f4);--panel:light-dark(#d5dbe0,#22282d);--mute:light-dark(#4b565e,#9ba7b0);--line:light-dark(#b7c0c7,#353d43);--slate:light-dark(#6b7780,#808d97);--red:#e8251a;--tabh:0px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.kpi,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,3.8vw,44px);letter-spacing:-.02em;max-width:20ch}
+h3{font-size:19px;margin-bottom:10px}
+p{margin:0}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(4vw,16px)}
+.mute{color:var(--mute)}.small{font-size:14px}
+/* header + tabs */
+header{position:sticky;top:0;z-index:5;background:#000;color:#fff;padding-top:env(safe-area-inset-top,0px)}
+header .wrap{display:flex;align-items:center;gap:12px 22px;min-height:56px}
+header b{font-family:"Inter Tight";font-size:19px;font-weight:700;flex:none}
+#status{font-size:13px;color:#c9d0d5;display:flex;align-items:center;gap:8px;margin-inline-start:auto;text-align:end}
+#status i{width:9px;height:9px;border-radius:50%;background:#7d8a94;flex:none}
+#status.live i{background:#3ddc84}#status.warn i{background:var(--red)}
+#allow{display:none;min-height:34px;font-size:14px;border-color:#fff;background:#000;color:#fff;padding:0 10px}
+#tabs{display:flex;gap:2px}
+#tabs a{color:#c9d0d5;text-decoration:none;padding:0 12px;min-height:56px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;border-bottom:3px solid transparent}
+#tabs a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#tabs a[aria-current=page]{color:#fff;border-bottom-color:var(--red)}
+#tabs a:hover{color:#fff}
+@media(max-width:900px){
+  :root{--tabh:64px}
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid #2a3035}
+  #tabs a{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0 2px;min-height:var(--tabh);font-size:12.5px;border-bottom:0;border-top:3px solid transparent}
+  #tabs a[aria-current=page]{border-top-color:var(--red);border-bottom:0}
+  header .wrap{min-height:52px}
+}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+/* views */
+main{min-height:calc(100dvh - 56px - var(--tabh))}
+.view{display:none;padding-block:clamp(20px,3.2vw,40px)}
+.view.on{display:block}
+.view>.wrap>h1{margin-bottom:6px}
+.lead{color:var(--mute);max-width:62ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(14px,2.2vw,28px);margin-top:22px;align-items:start}
+.card{background:var(--panel);border-radius:14px;padding:clamp(16px,2.2vw,26px)}
+.black{background:#000;color:#fff}
+:root[data-theme=dark] .black{background:#0a0c0d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .black{background:#0a0c0d}}
+.black .mute{color:#c9d0d5}
+.kpi{font-size:clamp(34px,4.4vw,50px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.big{font-size:clamp(64px,10vw,120px);font-weight:700;letter-spacing:-.04em}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 30px;margin-top:14px}
+.kpis div{display:flex;flex-direction:column}
+.kpis b{font-family:"Inter Tight";font-size:24px;line-height:1.15}
+/* sub tabs */
+.seg{display:inline-flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px;margin-top:18px;max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;min-height:40px;border-radius:9px;font-weight:500;color:var(--mute);white-space:nowrap}
+.seg button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.pane{display:none}.pane.on{display:block}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(18px,3vw,40px);margin-top:22px}
+.readout{border-radius:14px;padding:clamp(20px,3vw,34px);display:flex;flex-direction:column;gap:14px}
+.alloc{display:grid;gap:0;margin-top:auto}
+.alloc div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #2f363b;padding:8px 0}
+.alloc div span:last-child{font-weight:600}
+.strips{display:flex;flex-direction:column;gap:16px;justify-content:center}
+.strip .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.strip .top>:first-child{flex:1 1 0}
+.strip .top b{font-family:"Inter Tight";font-size:21px;flex:none}
+.bar{height:12px;background:var(--panel);border-radius:6px;overflow:hidden;margin-top:6px;display:flex}
+.card .bar{background:var(--bg)}
+.black .bar{background:#2a3035}
+.bar span{display:block;height:100%;background:var(--ink);transition:width .4s ease}
+.black .bar span{background:#fff}
+.bar span.r,.black .bar span.r{background:var(--red)}.bar span.s{background:var(--slate)}
+/* rows */
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .amt{font-weight:600;min-width:5.5ch;text-align:end}
+.row .amt.ch{color:var(--red)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv b{font-weight:600}
+details.grp{background:var(--panel);border-radius:12px;padding:0 16px;margin-top:10px}
+details.grp summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:54px;font-family:"Inter Tight";font-weight:600;font-size:18px}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 6px;transition:transform .2s}
+details.grp[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+details.grp summary span:first-child{flex:1}
+details.grp .rows{padding-bottom:10px}
+button,.btn{font:inherit;font-size:16px;min-height:44px;min-width:44px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;padding:0 14px}
+button.p{background:var(--ink);color:var(--bg)}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:#fff;background:transparent;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.step{width:42px;min-width:42px;padding:0;font-size:21px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{min-height:38px;font-size:14px;border-radius:20px;border-color:var(--line);font-weight:500}
+/* lists */
+ul.check{list-style:none;padding:0;margin:0}
+ul.check li{border-bottom:1px solid var(--line)}
+ul.check li:last-child{border:0}
+ul.check label{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;cursor:pointer}
+ul.check input{width:22px;height:22px;accent-color:var(--red);margin:0}
+ul.check .done span:nth-child(2){color:var(--mute);text-decoration:line-through}
+.cat{font-family:"Inter Tight";font-weight:600;margin:14px 0 0;color:var(--mute);font-size:15px;display:flex;justify-content:space-between}
+details.had summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute);font-weight:500}
+.scrollbox{max-height:min(56vh,520px);overflow-y:auto;margin-top:8px;padding-right:4px}
+/* forms */
+form{display:grid;gap:12px}
+.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+.money{position:relative}.money::before{content:"$";position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:"Inter Tight";font-size:26px;font-weight:600;color:var(--mute)}
+.money input{font-family:"Inter Tight";font-size:28px;font-weight:600;min-height:60px;padding-left:34px}
+input[type=range]{padding:0;border:0;accent-color:var(--red);min-height:30px;background:transparent}
+.sl{display:grid;gap:0;margin-top:8px}
+.sl .top{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.sl .top b{font-weight:600}
+/* chart */
+.chart{display:flex;align-items:flex-end;gap:2px;height:clamp(180px,28vw,280px);margin-top:18px;border-bottom:1.5px solid var(--ink)}
+.chart .c{flex:1;position:relative;height:100%}
+.chart .c i{position:absolute;bottom:0;left:0;right:0;background:var(--panel);border-radius:3px 3px 0 0}
+.chart .c b{position:absolute;bottom:0;left:18%;right:18%;background:var(--red);border-radius:3px 3px 0 0;transition:height .3s}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.ladder{display:grid;gap:8px;margin-top:8px}
+.ladder div{display:grid;grid-template-columns:6em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.ladder .bar{margin:0}
+.note{font-size:14px;color:var(--mute);margin-top:12px;max-width:70ch}
+.up{color:#1f9d55}.black .up{color:#7ee2a8}.dn{color:var(--red)}.black .dn{color:#ff8a82}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:start;padding:10px 8px 10px 0;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n{text-align:end;font-weight:600;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(30px);opacity:0;visibility:hidden;background:#000;color:#fff;padding:14px 20px;border-radius:12px;z-index:9;transition:.25s;max-width:min(92vw,520px);border:1.5px solid #333}
+#toast.on{transform:translateX(-50%);opacity:1;visibility:visible}
+#toast.bad{background:var(--red);border-color:var(--red)}
+.foot{font-size:13px;color:var(--mute);margin-top:28px}
+.acct{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+#gate{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));text-align:center}
+#gate[hidden]{display:none}
+#gate img{width:88px;height:88px;border-radius:20px}
+#gate h1{font-size:34px;max-width:none}
+#gate p{color:#c9d0d5;max-width:34ch}
+#gate .tip{border:1px solid #2f363b;border-radius:12px;padding:12px 16px;font-size:14px}
+#gate button{background:#fff;color:#000;border-color:#fff;font-weight:600;min-width:240px}
+.foot a{color:inherit}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.big{font-size:72px}}
+@media(max-width:600px){#status .long{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <b>Our money board</b>
+    <nav id="tabs" aria-label="Sections">
+      <a href="#today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Today</a>
+      <a href="#income"><svg viewBox="0 0 24 24"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>Income</a>
+      <a href="#budget"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/><circle cx="18" cy="18" r="2"/></svg>Budget</a>
+      <a href="#goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>Goals</a>
+      <a href="#house"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h12V9.5"/><path d="M10 19v-5h4v5"/></svg>House</a>
+      <a href="#future"><svg viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19V11M20 19V5"/></svg>Future</a>
+      <a href="#taxes"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M10 12h5M10 16h5"/></svg>Taxes</a>
+    </nav>
+    <span id="status"><i></i><span id="stxt">Loading</span><button id="allow">Sync</button></span>
+  </div>
+</header>
+
+<main>
+<!-- TODAY -->
+<section class="view" id="v-today"><div class="wrap">
+  <h1 id="h1">Your month at a glance</h1>
+  <p class="lead" id="sub"></p>
+  <div class="hero">
+    <div class="readout black">
+      <div class="mute">Left over every month</div>
+      <div class="big" id="left">$0</div>
+      <div class="mute" id="leftsub"></div>
+      <div class="alloc" id="alloc"></div>
+    </div>
+    <div class="strips" id="strips"></div>
+  </div>
+  <div class="acct"><button id="refresh">Refresh from sheet</button><button id="signout">Sign out</button></div>
+</div></section>
+
+<!-- INCOME -->
+<section class="view" id="v-income"><div class="wrap">
+  <h1 id="inch">Income</h1>
+  <p class="lead">Type a new salary or tap a raise. Take-home is worked out with the tax table in your sheet, and nothing changes in the sheet until you save.</p>
+  <div class="grid" id="incgrid"></div>
+</div></section>
+
+<!-- BUDGET -->
+<section class="view" id="v-budget"><div class="wrap">
+  <h1>Try changes before you make them</h1>
+  <p class="lead">Nudge any line by $25. This is a sandbox: your sheet doesn't change.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+    <div id="sum" class="card black"></div>
+    <div id="cats"></div>
+  </div>
+</div></section>
+
+<!-- GOALS -->
+<section class="view" id="v-goals"><div class="wrap">
+  <h1 id="goalh">Goals</h1>
+  <div class="seg" role="tablist" data-g="goals"><button role="tab" data-p="loans">Student loans</button><button role="tab" data-p="safety">Safety net</button><button role="tab" data-p="wed">Wedding</button></div>
+  <div class="pane" id="p-loans"><div class="grid"><div class="card" id="loans"></div><div class="card" id="loanlog"></div></div></div>
+  <div class="pane" id="p-safety"><div class="grid" id="cash"></div></div>
+  <div class="pane" id="p-wed"><div class="grid" id="wed"></div></div>
+</div></section>
+
+<!-- HOUSE -->
+<section class="view" id="v-house"><div class="wrap">
+  <h1 id="househ">Plan the house</h1>
+  <p class="lead">Every number is an estimate you can change. See the monthly cost and what it does to your budget as you type. Your sheet only changes when you save.</p>
+  <div class="seg" role="tablist" data-g="house"><button role="tab" data-p="plan">Mortgage planner</button><button role="tab" data-p="needs">Home needs</button></div>
+  <div class="pane" id="p-plan"><div class="grid" id="plan"></div></div>
+  <div class="pane" id="p-needs"><div class="grid" id="needs"></div></div>
+</div></section>
+
+<!-- FUTURE -->
+<section class="view" id="v-future"><div class="wrap">
+  <h1 id="futh">Retirement</h1>
+  <div class="seg" role="tablist" data-g="future"><button role="tab" data-p="whatif">What if</button><button role="tab" data-p="miles">Milestones</button></div>
+  <div class="pane" id="p-whatif"><div class="grid">
+    <div><div class="kpis" id="fkpi" style="margin-top:0"></div><div class="chart" id="chart" role="img" aria-label="Projected retirement savings by year. Red is your what-if, grey is your plan."></div><div class="axis" id="axis"></div><p class="note">Red bars are your what-if; grey bars are the plan in your sheet.</p></div>
+    <div class="card" id="sliders"></div>
+  </div></div>
+  <div class="pane" id="p-miles"><div class="grid">
+    <div class="card"><h3>Coast milestones</h3><div class="ladder" id="ladder"></div></div>
+    <div class="card"><h3>Where the plan's money ends up</h3><div id="acct"></div></div>
+  </div></div>
+</div></section>
+
+<!-- TAXES -->
+<section class="view" id="v-taxes"><div class="wrap">
+  <h1 id="taxh">Write-offs</h1>
+  <div class="grid">
+    <div class="card"><div class="scrollbox scroll" style="margin:0"><table class="stack" id="taxt"></table></div></div>
+    <div class="card">
+      <h3>Log a write-off</h3>
+      <form id="taxf">
+        <label class="f">What was it<input id="tx-what" required placeholder="Continuing ed course"></label>
+        <div class="fr">
+          <label class="f">Amount<input id="tx-amt" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+          <label class="f">Date<input id="tx-date" type="date" required></label>
+          <label class="f">Whose<select id="tx-who"><option>Gabby</option><option>Luke</option><option>Both</option></select></label>
+        </div>
+        <label class="f">Details (vendor, receipt)<input id="tx-det"></label>
+        <button class="p" id="tx-go">Add write-off</button>
+      </form>
+    </div>
+  </div>
+  <p class="foot">Every number comes from your <a href="https://docs.google.com/spreadsheets/d/1XmJDcaxQhERKx8eGkpqJFp539wiNP8kjBpJWkjwHBNM/edit">Budget/Retirement Planning</a> sheet. Retirement what-ifs are estimates scaled to your sheet's projection, not advice. Your last-synced numbers are kept on this phone so the app opens fast.</p>
+</div></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="gate" hidden>
+  <img src="icon-192.png" alt="">
+  <h1>Our money board</h1>
+  <p id="gmsg">Sign in with the Google account that can open your budget sheet.</p>
+  <button id="gbtn">Continue with Google</button>
+  <p class="tip" id="gtip" hidden>To put this on your home screen: tap Share, then Add to Home Screen. Then open it from there.</p>
+</div>
+
+<script>
+{
+const CFG=window.MB_CONFIG||{},SID=CFG.sheetId||'1XmJDcaxQhERKx8eGkpqJFp539wiNP8kjBpJWkjwHBNM',CID=(CFG.clientId||'').trim();
+const RANGES={budget:"'2026'!A1:L32",loans:"'Student Loans'!A1:L120",wed:"Wedding!A1:D60",home:"'Initail Home Needs'!A1:D150",tax:"'Tax Write offs 2026'!A1:E400",ret:"Retirement!A1:K32",mort:"Mortgage!A1:K12",pay:"'Monthly Payments'!A1:F30"};
+const raw={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{if(typeof s==='number')return s;const t=String(s??'').trim();if(!t)return 0;const neg=/^\(|^-|\$\s*-\s*\d/.test(t);const n=parseFloat(t.replace(/[^0-9.]/g,''));return isNaN(n)?0:(neg?-n:n)};
+const pct=s=>{const t=String(s??'');const n=num(t);return t.includes('%')?n/100:n};
+const $$=(n,d=0)=>(n<0?'−':'')+Math.abs(n).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(n,d=0)=>(n>0?'+':n<0?'−':'')+$$(Math.abs(n),d);
+const short=n=>n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?1:2)+'M':n>=1e4?'$'+Math.round(n/1e3)+'k':$$(n);
+const pD=s=>{const m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return new Date(y,m[1]-1,+m[2])};
+const fD=d=>d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const us=s=>{const[y,m,d]=s.split('-');return`${m}/${d}/${y}`};
+const cell=(v,r,c)=>(v[r]||[])[c]??'';
+const find=(v,re)=>{for(let r=0;r<v.length;r++){const row=v[r]||[];for(let c=0;c<row.length;c++)if(re.test(String(row[c]).trim()))return[r,c]}return null};
+const at=(v,re,dr=0,dc=1)=>{const p=find(v,re);return p?cell(v,p[0]+dr,p[1]+dc):''};
+const COLS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+let LS={};try{LS=JSON.parse(localStorage.getItem('mb-edits')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('mb-edits',JSON.stringify(LS))}catch(e){}};
+
+/* ---------- parsers ---------- */
+const GROUPS=[['Home',/mortgage|pmi|property|home|utilit/i,''],['Debt',/loan|credit|debt/i,'r'],['Saving',/401|roth|ira|invest|s&p|hysa|saving/i,'s'],['Living',/./,'s']];
+const GNAME={Home:'House',Living:'Living',Debt:'Debt payoff',Saving:'Saving & investing'};
+function budget(){
+  const v=raw.budget;
+  const inc=find(v,/^Annual Income$/i), post=find(v,/^Post Tax$/i);
+  const people=[];if(inc){for(let c=inc[1]+1;c<(v[0]||[]).length;c++){const name=String(cell(v,0,c)).trim();if(!name||/total/i.test(name))break;people.push({name,col:COLS[c],row:inc[0]+1,gross:num(cell(v,inc[0],c)),net:post?num(cell(v,post[0],c)):0})}}
+  const monthly=num(at(v,/^Monthly Budget$/i))||people.reduce((a,p)=>a+p.net,0)/12;
+  const s=find(v,/^Planned Expenses$/i),e=find(v,/^Total Cost$/i);const items=[];
+  if(s){for(let r=s[0]+1;r<(e?e[0]:v.length);r++){const n=String(cell(v,r,0)).trim();if(!n)continue;const g=GROUPS.find(g=>g[1].test(n));items.push({name:n,amt:num(cell(v,r,1)),group:g[0]})}}
+  const a=find(v,/^Left Over Al+ocations$/i);const alloc=[];
+  if(a){for(let r=a[0]+1;r<v.length;r++){const n=String(cell(v,r,0)).trim();const m=n.match(/\((\d+(?:\.\d+)?)%\)/);if(!n)break;if(m)alloc.push({name:n.replace(/\s*\(.*\)/,''),p:+m[1]/100})}}
+  const sal=find(v,/^Salary$/i);const tbl=[];if(sal){for(let r=sal[0]+1;r<v.length;r++){const i=num(cell(v,r,sal[1])),j=pct(cell(v,r,sal[1]+1));if(i&&j)tbl.push([i,j])}}tbl.sort((x,y)=>x[0]-y[0]);
+  return{people,monthly,items,alloc,tbl,emerg:num(at(v,/6 month emergency/i,1,0)),invested:num(at(v,/Total Investments \+ Savings/i,1,0)),
+    savings:num(at(v,/^Total$/)),saveBy:['Luke','Gabby'].map(n=>({n,v:num(at(v,new RegExp('^'+n+'$')))})).filter(x=>x.v),
+    cash:[['Down payment',/Down Payment/i],['Closing costs',/Closing Costs/i],['Home needs',/^Home Needs$/i]].map(([n,re])=>({n,v:num(at(v,re))})),
+    cashTotal:num(at(v,/Cash up front/i))};
+}
+/* same interpolation as the sheet's Post Tax formula */
+function rateFor(inc,tbl){if(!tbl.length)return 0;let lo=null,hi=null;for(const t of tbl){if(t[0]<=inc)lo=t;if(t[0]>=inc&&!hi)hi=t}if(!lo)return hi[1];if(!hi)return lo[1];if(hi[0]===lo[0])return lo[1];return lo[1]+(inc-lo[0])/(hi[0]-lo[0])*(hi[1]-lo[1])}
+function loans(){
+  const v=raw.loans;const start=num(at(v,/Total Loans Combined/i));const est=at(v,/Estimated pay off/i);
+  const nm=c=>String(cell(v,0,c)||'').replace(/'?s$/,'')||(c?'Gabby':'Luke');const names=[nm(0),nm(3)];
+  const pays=[];for(let r=3;r<v.length;r++){[[0,1,0],[3,4,1]].forEach(([a,b,w])=>{const amt=num(cell(v,r,a));if(amt)pays.push({amt,d:pD(cell(v,r,b)),who:w})})}
+  return{start,est,names,pays};
+}
+const listRows=(v,f)=>{const out=[];let cat='';for(let r=1;r<v.length;r++){const x=f(v[r]||[],r+1,c=>cat=c||cat,()=>cat);if(x)out.push(x)}return out};
+const wed=()=>listRows(raw.wed,(w,row)=>w[0]&&String(w[0]).trim()?{item:w[0],cost:num(w[1]),done:String(w[2]).toUpperCase()==='TRUE',row}:null);
+const home=()=>listRows(raw.home,(w,row,setC,getC)=>{setC(String(w[0]||'').trim());return w[1]&&String(w[1]).trim()?{cat:getC(),item:w[1],cost:num(w[2]),done:String(w[3]).toUpperCase()==='TRUE',row}:null});
+const tax=()=>listRows(raw.tax,w=>w[0]&&String(w[0]).trim()?{what:w[0],amt:num(w[1]),d:w[2]||'',who:w[3]||'',det:w[4]||''}:null);
+function ret(){
+  const v=raw.ret;const g=re=>num(at(v,re));
+  const acc=[['401(k)',/^401K$/i,/^401K Interest/i,.03],['Roth IRA',/^Roth IRA/i,/^Roth IRA Interest/i,.03],['S&P index',/^S&P\/Index/i,/^S&P %/i,.03],['HYSA',/^HYSA$/i,/^HYSA Interest/i,.02]]
+    .map(([n,re,rr,gr])=>({n,m:g(re),r:pct(at(v,rr))||.07,g:gr}));
+  const ladder=[];for(let r=0;r<v.length;r++){const l=String(cell(v,r,9)).trim();if(/^Age \d+$|Coast fire/i.test(l))ladder.push({l:l.replace(/Coast fire number \(at age (\d+)\)/i,'Age $1'),v:num(cell(v,r,10))})}
+  ladder.sort((a,b)=>a.v-b.v);
+  return{acc,match:pct(at(v,/401K Match/i)),start:g(/^Start Year$/i)||2027,end:g(/^Retirement Year$/i)||2057,
+    total:g(/^Total Between All Accounts/i),contrib:g(/^Total Contributions$/i),returns:g(/^Total Returns$/i),spend:g(/Withdraw Rate/i),ladder};
+}
+
+
+/* ---------- today ---------- */
+let B,animated=false;
+const leftOf=(items,monthly=B.monthly)=>monthly-items.reduce((a,i)=>a+i.amt,0);
+function renderToday(){
+  B=budget();const left=leftOf(B.items);
+  $('h1').textContent=left>=0?`You keep ${$$(left)} a month after every bill and goal`:`You're ${$$(-left)} a month over budget`;
+  $('sub').textContent=`${$$(B.monthly)} comes in each month after tax${B.people.length?` (${B.people.map(p=>`${p.name} ${$$(p.net/12)}`).join(' and ')})`:''}.`;
+  $('leftsub').textContent=`${Math.round(left/B.monthly*100)}% of take-home, ${$$(left*12)} a year`;
+  $('alloc').innerHTML=B.alloc.map(a=>`<div><span>${esc(a.name)} (${Math.round(a.p*100)}%)</span><span>${$$(left*a.p)}</span></div>`).join('');
+  const big=$('left');
+  if(!animated&&!matchMedia('(prefers-reduced-motion: reduce)').matches){animated=true;const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/900);big.textContent=$$(left*(1-(1-k)**3));if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}else big.textContent=$$(left);
+  const grp=['Home','Living','Debt','Saving'].map(g=>{const its=B.items.filter(i=>i.group===g);return{g,t:its.reduce((a,i)=>a+i.amt,0),its}}).filter(x=>x.t);
+  $('strips').innerHTML=grp.map(x=>`<div class="strip"><div class="top"><span>${GNAME[x.g]}<span class="mute small"> · ${esc(x.its.map(i=>i.name).slice(0,3).join(', '))}${x.its.length>3?'…':''}</span></span><b>${$$(x.t)}</b></div><div class="bar"><span class="${x.g==='Debt'?'r':x.g==='Saving'?'s':''}" style="width:${Math.min(100,x.t/B.monthly*100)}%"></span></div></div>`).join('')
+   +`<div class="strip"><div class="top"><span>Left over</span><b>${$$(left)}</b></div><div class="bar"><span class="r" style="width:${Math.max(0,Math.min(100,left/B.monthly*100))}%"></span></div></div>`;
+}
+
+/* ---------- income ---------- */
+let draft=null;
+function renderIncome(){
+  const P=B.people;if(!P.length){$('incgrid').innerHTML='<p class="mute">No incomes found in the 2026 tab.</p>';return}
+  if(!draft||draft.length!==P.length)draft=P.map(p=>p.gross);
+  const gross=draft.reduce((a,b)=>a+b,0);$('inch').textContent=`${$$(gross)} a year coming in`;
+  $('incgrid').innerHTML=P.map((p,i)=>`<div class="card"><h3>${esc(p.name)}</h3>
+    <label class="f">Yearly salary, before tax<span class="money"><input id="inc-${i}" type="number" inputmode="decimal" min="0" step="500" value="${draft[i]}"></span></label>
+    <div class="chips"><button data-inc="${i}" data-r=".03">+3% raise</button><button data-inc="${i}" data-r=".05">+5%</button><button data-inc="${i}" data-a="5000">+$5k</button><button data-inc="${i}" data-a="-5000">−$5k</button><button data-inc="${i}" data-reset>Sheet value</button></div>
+    <div id="incp-${i}" style="margin-top:14px"></div></div>`).join('')+`<div class="card black" id="incsum"></div>`;
+  P.forEach((p,i)=>$('inc-'+i).addEventListener('input',e=>{draft[i]=Math.max(0,+e.target.value||0);incCalc()}));
+  incCalc();
+}
+function incCalc(){
+  const P=B.people;let netNew=0;
+  P.forEach((p,i)=>{const g=draft[i],r=rateFor(g,B.tbl),n=g*(1-r);netNew+=n;const d=n-p.net;
+    $('incp-'+i).innerHTML=`<div class="kv"><span>Take-home a month</span><b>${$$(n/12)}</b></div><div class="kv"><span>Take-home a year</span><b>${$$(n)}</b></div><div class="kv"><span>Tax rate from your table</span><b>${(r*100).toFixed(1)}%</b></div>${Math.abs(d)>=1?`<div class="kv"><span>Change</span><b class="${d>0?'up':'dn'}">${sgn(d/12)} a month</b></div>`:''}`});
+  const mNew=netNew/12,lNow=leftOf(B.items),lNew=leftOf(B.items,mNew),dirty=P.some((p,i)=>Math.abs(draft[i]-p.gross)>=.005);
+  $('incsum').innerHTML=`<div class="mute">Left over every month${dirty?' with these salaries':''}</div><div class="kpi" style="margin-top:8px">${$$(lNew)}</div>
+   <div style="margin-top:6px" class="${lNew>lNow?'up':lNew<lNow?'dn':'mute'}">${dirty&&Math.round(lNew-lNow)?`${sgn(lNew-lNow)} a month vs. now, ${sgn((lNew-lNow)*12)} a year`:'Same as your sheet'}</div>
+   <div class="alloc" style="margin-top:16px"><div><span>Monthly budget</span><span>${$$(mNew)}</span></div>${B.alloc.map(a=>`<div><span>${esc(a.name)}</span><span>${$$(lNew*a.p)}</span></div>`).join('')}</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="red" id="incsave" ${dirty?'':'disabled'}>Save to sheet</button><button class="ghost" id="incundo" ${dirty?'':'disabled'}>Undo</button></div>
+   <p class="mute small" style="margin-top:12px">Saving updates Annual Income in your 2026 tab. Your sheet's formulas recalculate everything else.</p>`;
+  $('incsave').onclick=saveIncome;$('incundo').onclick=()=>{draft=B.people.map(p=>p.gross);renderIncome()};
+}
+async function saveIncome(){
+  const P=B.people,b=$('incsave');b.disabled=true;b.textContent='Saving…';
+  const cols=P.map(p=>p.col),row=P[0].row,contig=cols.every((c,i)=>!i||COLS.indexOf(c)===COLS.indexOf(cols[i-1])+1);
+  const ok=contig?await write('update_values',{range:`'2026'!${cols[0]}${row}:${cols.at(-1)}${row}`,values:[draft.map(x=>Math.round(x*100)/100)]},'Incomes saved. Your sheet is recalculating.')
+    :(await Promise.all(P.map((p,i)=>write('update_values',{range:`'2026'!${p.col}${row}`,values:[[draft[i]]]},'Incomes saved')))).every(Boolean);
+  if(ok){const v=raw.budget;const inc=find(v,/^Annual Income$/i),post=find(v,/^Post Tax$/i);
+    P.forEach((p,i)=>{const c=COLS.indexOf(p.col);v[inc[0]][c]=String(draft[i]);if(post)v[post[0]][c]=String(draft[i]*(1-rateFor(draft[i],B.tbl)))});
+    const tot=P.reduce((a,p,i)=>a+draft[i]*(1-rateFor(draft[i],B.tbl)),0);const mb=find(v,/^Monthly Budget$/i);if(mb)v[mb[0]][mb[1]+1]=String(tot/12);
+    renderAll()}else{b.disabled=false;b.textContent='Save to sheet'}
+}
+
+/* ---------- budget sandbox ---------- */
+const adj=()=>B.items.map(i=>({...i,amt:Math.max(0,i.amt+(LS[i.name]||0))}));
+const openG=new Set(innerWidth>900?['Home','Living','Debt','Saving']:[]);
+function renderBudget(){
+  const its=adj();
+  $('cats').innerHTML=['Home','Living','Debt','Saving'].map(g=>{const rows=its.filter(i=>i.group===g);if(!rows.length)return'';const ch=rows.some(i=>LS[i.name]);
+    return`<details class="grp" data-g="${g}" ${openG.has(g)?'open':''}><summary><span>${GNAME[g]}${ch?' <span class="dn small">edited</span>':''}</span><span>${$$(rows.reduce((a,i)=>a+i.amt,0))}</span></summary><div class="rows">`+
+    rows.map(i=>{const d=LS[i.name]||0;return`<div class="row"><span>${esc(i.name)}${d?`<span class="small mute"> was ${$$(i.amt-d)}</span>`:''}</span><span class="amt${d?' ch':''}">${$$(i.amt)}</span><button class="step" data-k="${esc(i.name)}" data-d="-25" aria-label="Lower ${esc(i.name)} by $25">−</button><button class="step" data-k="${esc(i.name)}" data-d="25" aria-label="Raise ${esc(i.name)} by $25">+</button></div>`}).join('')+'</div></details>'}).join('');
+  const base=leftOf(B.items),now=leftOf(its),diff=now-base,changed=Object.keys(LS).some(k=>!k.startsWith('__')&&LS[k]);
+  $('sum').innerHTML=`<div class="mute">Left over with your changes</div><div class="kpi" style="margin-top:8px">${$$(now)}</div>
+   <div style="margin-top:8px;font-weight:600" class="${diff>0?'up':diff<0?'dn':'mute'}">${diff?`${sgn(diff)} a month, ${sgn(diff*12)} a year`:'Same as your plan'}</div>
+   <div class="alloc" style="margin-top:16px">${B.alloc.map(a=>`<div><span>${esc(a.name)}</span><span>${$$(now*a.p)}</span></div>`).join('')}</div>
+   ${diff>0?`<p class="mute" style="margin-top:12px">Put toward student loans, that's ${loanMonthsSaved(diff)}.</p>`:''}
+   <button id="reset" class="ghost" style="margin-top:16px" ${changed?'':'disabled'}>Reset to sheet</button>`;
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.grp'))d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g)},true);
+
+/* ---------- loans ---------- */
+let L;
+function loanStats(){L=loans();const paid=L.pays.reduce((a,p)=>a+p.amt,0),left=Math.max(0,L.start-paid);
+  const t=today(),since=new Date(t);since.setDate(since.getDate()-90);const pace=L.pays.filter(p=>p.d&&p.d>=since).reduce((a,p)=>a+p.amt,0)/3;
+  let done=null;if(pace>0){done=new Date(t);done.setMonth(done.getMonth()+Math.ceil(left/pace))}
+  return{paid,left,pace,done,by:[0,1].map(w=>L.pays.filter(p=>p.who===w).reduce((a,p)=>a+p.amt,0))}}
+function loanMonthsSaved(extra){const s=loanStats();if(!s.pace||!s.left)return`${$$(extra*12)} more a year`;const d=Math.ceil(s.left/s.pace)-Math.ceil(s.left/(s.pace+extra));return d>0?`debt-free about ${d} month${d>1?'s':''} sooner`:`${$$(extra*12)} more a year`}
+function renderLoans(){
+  const s=loanStats(),p=L.start?s.paid/L.start:0;
+  const pay=raw.pay||[];const pr=find(pay,/student loan/i);const tabAmt=pr?num(cell(pay,pr[0],1)):0;const budAmt=(B.items.find(i=>/student loan/i.test(i.name))||{}).amt||0;
+  $('goalh').textContent=`Student loans are ${Math.round(p*100)}% paid off`;
+  $('loans').innerHTML=`<div class="kpi">${$$(s.left)} left</div><p class="mute small" style="margin-top:6px">of ${$$(L.start)}, ${$$(s.paid)} paid so far</p>
+   <div class="bar" style="height:16px;margin-top:12px"><span class="r" style="width:${p*100}%"></span></div>
+   <div class="kpis"><div><b>${s.done?s.done.toLocaleDateString('en-US',{month:'short',year:'numeric'}):'–'}</b><span class="mute small">debt-free at your recent pace</span></div><div><b>${$$(s.pace)}</b><span class="mute small">a month, last 3 months</span></div></div>
+   <div style="margin-top:14px">${L.names.map((n,i)=>`<div class="strip" style="margin-top:8px"><div class="top"><span>${esc(n)} has paid</span><span style="font-weight:600">${$$(s.by[i])}</span></div><div class="bar" style="height:8px"><span style="width:${s.paid?s.by[i]/s.paid*100:0}%"></span></div></div>`).join('')}</div>
+   <p class="note">Your sheet estimates ${esc(L.est||'–')}.${tabAmt&&budAmt&&tabAmt!==budAmt?` Your budget plans ${$$(budAmt)} a month for loans; the Monthly Payments tab lists ${$$(tabAmt)}.`:''}</p>`;
+  const recent=[...L.pays].filter(x=>x.d).sort((a,b)=>b.d-a.d).slice(0,5);
+  $('loanlog').innerHTML=`<h3>Log a payment</h3><form id="lf"><div class="fr">
+    <label class="f">Who<select id="lf-who">${L.names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></label>
+    <label class="f">Amount<input id="lf-amt" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="1000"></label>
+    <label class="f">Date<input id="lf-date" type="date" required value="${iso(today())}"></label></div>
+    <button class="red" id="lf-go">Add payment</button></form>
+    <h3 style="margin-top:22px">Latest payments</h3>${recent.map(x=>`<div class="kv"><span>${esc(L.names[x.who])} <span class="mute small">${fD(x.d)}</span></span><b>${$$(x.amt)}</b></div>`).join('')}`;
+  $('lf').addEventListener('submit',logPayment);
+}
+
+/* ---------- safety + wedding ---------- */
+const chk=(k,i,label)=>`<li><label class="${i.done?'done':''}"><input type="checkbox" data-k="${k}" data-row="${i.row}" ${i.done?'checked':''}><span>${esc(label)}</span><span class="mute">${i.cost?$$(i.cost):''}</span></label></li>`;
+function renderCash(){
+  const cover=B.emerg?B.savings/B.emerg:0;
+  $('cash').innerHTML=`<div class="card black"><div class="mute">Emergency fund coverage</div><div class="big" style="font-size:clamp(56px,8vw,96px)">${cover?cover.toFixed(1)+'×':'–'}</div><p class="mute" style="margin-top:6px">${$$(B.savings)} in savings against a six-month fund of ${$$(B.emerg)}</p>
+   <div style="margin-top:14px">${B.saveBy.map(x=>`<div class="strip" style="margin-top:8px"><div class="top"><span>${esc(x.n)}</span><span style="font-weight:600">${$$(x.v)}</span></div><div class="bar" style="height:8px"><span style="width:${x.v/B.savings*100}%"></span></div></div>`).join('')}</div></div>
+   <div class="card"><h3>Cash for the house</h3>${B.cash.filter(c=>c.v).map(c=>`<div class="kv"><span>${c.n}</span><b>${$$(c.v)}</b></div>`).join('')}
+   <div class="kv"><span style="font-weight:600">Savings after that</span><b>${$$(B.savings-B.cashTotal)}</b></div>
+   <p class="note">That still covers your emergency fund ${B.emerg?((B.savings-B.cashTotal)/B.emerg).toFixed(1)+'×':'–'}.</p></div>`;
+}
+function renderWed(){
+  const w=wed();if(!w.length){$('wed').innerHTML='<p class="mute">No wedding items in the sheet.</p>';return}
+  const tot=w.reduce((a,i)=>a+i.cost,0),done=w.filter(i=>i.done),open=w.filter(i=>!i.done);
+  $('wed').innerHTML=`<div class="card"><div class="kpi">${done.length} of ${w.length} done</div><div class="bar" style="height:16px;margin-top:12px"><span style="width:${done.length/w.length*100}%"></span></div>
+   <div class="kpis"><div><b>${$$(tot)}</b><span class="mute small">total cost</span></div><div><b>${$$(open.reduce((a,i)=>a+i.cost,0))}</b><span class="mute small">still to book</span></div></div></div>
+   <div class="card"><h3>${open.length?'Still to do':'Everything is booked'}</h3><ul class="check">${open.map(i=>chk('wed',i,i.item)).join('')}</ul>
+   <details class="had"><summary>${done.length} done</summary><ul class="check scrollbox">${done.map(i=>chk('wed',i,i.item)).join('')}</ul></details></div>`;
+}
+
+/* ---------- house ---------- */
+function amort(P,r,pmt,extra){let b=P,m=0,int=0;while(b>0.01&&m<1200){const i=b*r;int+=i;b=b+i-pmt-extra;m++}return{m,int}}
+const ym=m=>`${Math.floor(m/12)} yr${m%12?` ${m%12} mo`:''}`;
+/* house planner: same math as the Mortgage tab and the 2026 tab's PMI formula */
+const HOUSE_RE=/mortgage|pmi|property tax|home insurance/i;
+function mortIn(){const v=raw.mort;const a=re=>{for(const r of v){if(re.test(String((r||[])[0]??'').trim()))return r[1]}return ''};const sd=pD(a(/^Start Date$/i));
+  return{price:num(a(/^Home Price$/i)),down:num(a(/^Down Payment$/i)),term:num(a(/^Loan Term$/i))||30,rate:pct(a(/^Interest Rate$/i)),ptax:pct(a(/^Property Tax$/i)),ins:num(a(/^Home Insurance$/i)),start:sd?iso(sd).slice(0,7):''}}
+function hcalc(h){const loan=Math.max(0,h.price-h.down),r=h.rate/12,n=h.term*12;const pi=n?(r?loan*r*(1+r)**n/((1+r)**n-1):loan/n):0;
+  const pmi=h.price&&h.down/h.price<.2?loan*.005/12:0,tax=h.price*h.ptax/12,ins=h.ins/12,total=pi+pmi+tax+ins;
+  const curHouse=B.items.filter(i=>HOUSE_RE.test(i.name)).reduce((a,i)=>a+i.amt,0);const left=leftOf(B.items)+curHouse-total;
+  const closing=h.price*.025,needs=(B.cash.find(c=>/needs/i.test(c.n))||{v:0}).v,cash=h.down+closing+needs;
+  return{loan,r,n,pi,pmi,tax,ins,total,left,share:B.monthly?total/B.monthly:0,closing,needs,cash,afterCash:B.savings-cash,interest:pi*n-loan}}
+function maxPrice(h,test){let lo=0,hi=5e6;const dp=h.price?h.down/h.price:.1;for(let i=0;i<40;i++){const m=(lo+hi)/2;test(hcalc({...h,price:m,down:m*dp}))?lo=m:hi=m}return Math.floor(lo/1000)*1000}
+let HD=null;
+const HF=[['price','Home price','money',5000],['down','Down payment','money',1000],['rate','Interest rate','pct',.125],['term','Loan length','term'],['ptax','Property tax rate a year','pct',.05],['ins','Home insurance a year','money',100],['start','Planned start','month']];
+function hval(f){const v=HD[f];return f==='rate'||f==='ptax'?+(v*100).toFixed(3):v}
+function renderPlan(){
+  const S=mortIn();if(!HD)HD=LS.__house?{...S,...LS.__house}:{...S};
+  const field=([k,l,t,st])=>t==='term'?`<label class="f">${l}<select id="h-${k}">${[10,15,20,25,30].map(y=>`<option value="${y}" ${HD.term==y?'selected':''}>${y} years</option>`).join('')}</select></label>`
+    :t==='month'?`<label class="f">${l}<input id="h-${k}" type="month" value="${HD.start}"></label>`
+    :`<label class="f">${l}${t==='pct'?' (%)':''}<input id="h-${k}" type="number" inputmode="decimal" min="0" step="${st}" value="${hval(k)}"></label>`;
+  $('plan').innerHTML=`<div class="card"><h3>Your estimates</h3><form id="hf" style="gap:10px">
+    <label class="f">Home price<span class="money"><input id="h-price" type="number" inputmode="decimal" min="0" step="5000" value="${HD.price}"></span></label>
+    <div class="chips" style="margin-top:0"><button type="button" data-hp="-25000">−$25k</button><button type="button" data-hp="25000">+$25k</button></div>
+    <div class="fr">${field(HF[1])}<label class="f">Down payment (%)<input id="h-downp" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label></div>
+    <div class="chips" style="margin-top:0">${[3.5,5,10,20].map(x=>`<button type="button" data-dp="${x}">${x}% down</button>`).join('')}</div>
+    <div class="fr">${HF.slice(2,4).map(field).join('')}</div>
+    <div class="fr">${HF.slice(4,6).map(field).join('')}</div>
+    ${field(HF[6])}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button type="button" class="red" id="hsave">Save to sheet</button><button type="button" id="hundo">Back to sheet values</button></div>
+    <p class="mute small" id="hdirty"></p></form></div>
+   <div class="card black" id="hres"></div>
+   <div class="card" id="hmore"></div>`;
+  $('hf').addEventListener('input',e=>{const id=e.target.id.slice(2),v=e.target.value;
+    if(id==='downp'){HD.down=Math.round(HD.price*(+v||0)/100)}else if(id==='start')HD.start=v;else if(id==='rate'||id==='ptax')HD[id]=(+v||0)/100;else HD[id]=+v||0;
+    if(id==='price'&&HD._dp!=null)HD.down=Math.round(HD.price*HD._dp);
+    if(id==='down'||id==='downp')HD._dp=HD.price?HD.down/HD.price:0;
+    hsync(id)});
+  $('hsave').onclick=saveHouse;$('hundo').onclick=()=>{HD=null;delete LS.__house;save();renderPlan()};
+  HD._dp=HD.price?HD.down/HD.price:0;hsync('');
+}
+function hsync(skip){
+  if(skip!=='down')$('h-down').value=Math.round(HD.down);if(skip!=='downp')$('h-downp').value=HD.price?+(HD.down/HD.price*100).toFixed(1):0;if(skip!=='price')$('h-price').value=HD.price;
+  const {_dp,...keep}=HD;LS.__house=keep;save();
+  const S=mortIn(),dirty=['price','down','term','rate','ptax','ins','start'].some(k=>k==='rate'||k==='ptax'?Math.abs(HD[k]-S[k])>1e-9:HD[k]!=S[k]);
+  $('hdirty').textContent=dirty?'These estimates aren’t in your sheet yet.':'Matches your sheet.';$('hsave').disabled=!dirty;$('hundo').disabled=!dirty;
+  const c=hcalc(HD),pctTxt=Math.round(c.share*100),dp=HD.price?HD.down/HD.price*100:0;
+  $('househ').textContent=`A ${short(HD.price)} home costs about ${$$(c.total)} a month`;
+  $('hres').innerHTML=`<div class="mute">Monthly housing cost</div><div class="kpi" style="margin-top:8px">${$$(c.total)}</div><p class="mute" style="margin-top:6px">${pctTxt}% of your take-home pay${pctTxt>28?', above the common 28% guideline':''}</p>
+   <div class="alloc" style="margin-top:14px"><div><span>Principal and interest</span><span>${$$(c.pi)}</span></div>${c.pmi?`<div><span>PMI (under 20% down)</span><span>${$$(c.pmi)}</span></div>`:''}<div><span>Property tax</span><span>${$$(c.tax)}</span></div><div><span>Insurance</span><span>${$$(c.ins)}</span></div></div>
+   <div class="mute" style="margin-top:18px">Left over each month with this house</div><div class="kpi ${c.left<0?'dn':''}" style="margin-top:6px;font-size:clamp(30px,3.6vw,42px)">${$$(c.left)}</div>
+   <p style="margin-top:6px" class="${c.left-leftOf(B.items)>0?'up':c.left-leftOf(B.items)<0?'dn':'mute'}">${Math.round(c.left-leftOf(B.items))?`${sgn(c.left-leftOf(B.items))} a month vs. the plan in your sheet`:'Same as the plan in your sheet'}</p>`;
+  const sel=$('h-term')?.value;
+  const max0=maxPrice(HD,x=>x.left>=0),max28=maxPrice(HD,x=>x.share<=.28),ex=+(LS.__extra||0);
+  $('hmore').innerHTML=`<h3>Cash at closing</h3>
+   <div class="kv"><span>Down payment <span class="mute small">${dp.toFixed(1)}%</span></span><b>${$$(HD.down)}</b></div><div class="kv"><span>Closing costs <span class="mute small">about 2.5%</span></span><b>${$$(c.closing)}</b></div>${c.needs?`<div class="kv"><span>Home needs list</span><b>${$$(c.needs)}</b></div>`:''}
+   <div class="kv"><span style="font-weight:600">Savings left after</span><b class="${c.afterCash<B.emerg?'dn':''}">${$$(c.afterCash)}</b></div>
+   <p class="note" style="margin-top:6px">${c.afterCash>=B.emerg?`Still covers your ${$$(B.emerg)} emergency fund.`:`That's below your ${$$(B.emerg)} emergency fund.`}</p>
+   <h3 style="margin-top:20px">How much house fits</h3>
+   <div class="kv"><span>Housing at 28% of take-home</span><b>${short(max28)}</b></div><div class="kv"><span>Before left-over hits $0</span><b>${short(max0)}</b></div>
+   <p class="note" style="margin-top:6px">Both use your rate, ${dp.toFixed(0)}% down and today's budget.</p>
+   <h3 style="margin-top:20px">The loan</h3>
+   <div class="kv"><span>Loan amount</span><b>${$$(c.loan)}</b></div><div class="kv"><span>Interest over ${HD.term} years</span><b>${$$(c.interest)}</b></div>
+   <div class="sl" style="margin-top:10px"><div class="top"><span>Extra toward principal</span><b id="exv"></b></div><input type="range" id="extra" min="0" max="1500" step="50" value="${ex}" aria-label="Extra principal per month"></div><p id="mres" style="margin-top:6px;font-weight:600"></p>`;
+  const upd=()=>{const e=+$('extra').value,b=amort(c.loan,c.r,c.pi,0),w=amort(c.loan,c.r,c.pi,e);$('exv').textContent=`${$$(e)} a month`;
+    $('mres').textContent=e?`Paid off ${ym(b.m-w.m)} sooner, ${$$(b.int-w.int)} less interest.`:'Slide to see what paying a little extra does.'};
+  upd();$('extra').addEventListener('input',e=>{LS.__extra=+e.target.value;save();upd()});
+}
+async function saveHouse(){
+  const b=$('hsave');b.disabled=true;b.textContent='Saving…';const S=mortIn();
+  const vals=[[HD.price],[Math.round(HD.down*100)/100],[HD.term],[HD.rate],[HD.ptax],[HD.ins]];
+  let ok=await write('update_values',{range:'Mortgage!B4:B9',values:vals},'Saved. Your sheet is recalculating the mortgage.');
+  if(ok&&HD.start&&HD.start!==S.start){const[y,m]=HD.start.split('-').map(Number);ok=await write('update_values',{range:'Mortgage!B11',values:[[Date.UTC(y,m-1,1)/864e5+25569]]},'Saved, start date included.')}
+  b.textContent='Save to sheet';
+  if(ok){const v=raw.mort,setA=(re,x)=>{const r=v.find(r=>re.test(String((r||[])[0]??'').trim()));if(r)r[1]=String(x)};
+    setA(/^Home Price$/i,HD.price);setA(/^Down Payment$/i,HD.down);setA(/^Loan Term$/i,HD.term);setA(/^Interest Rate$/i,HD.rate);setA(/^Property Tax$/i,HD.ptax);setA(/^Home Insurance$/i,HD.ins);if(HD.start){const[y,m]=HD.start.split('-');setA(/^Start Date$/i,`${+m}/1/${y}`)}
+    const c=hcalc(HD),bv=raw.budget;[[/^Mortgage$/i,c.pi],[/^PMI$/i,c.pmi],[/^Property Tax$/i,c.tax],[/^Home Insurance$/i,c.ins]].forEach(([re,x])=>{const r=bv.find(r=>re.test(String((r||[])[0]??'').trim()));if(r)r[1]=String(x)});
+    HD=null;delete LS.__house;save();renderAll()}else hsync('')
+}
+function renderNeeds(){
+  const h=home();if(!h.length){$('needs').innerHTML='<p class="mute">No home items in the sheet.</p>';return}
+  const todo=h.filter(i=>!i.done),cost=todo.reduce((a,i)=>a+i.cost,0),cats=[...new Set(todo.map(i=>i.cat))];
+  $('needs').innerHTML=`<div class="card"><div class="kpi">${$$(cost)}</div><p class="mute small" style="margin-top:6px">left to buy across ${todo.length} items. Tick one off when it's in the house.</p>
+   <div class="bar" style="height:12px;margin-top:12px"><span style="width:${(h.length-todo.length)/h.length*100}%"></span></div>
+   ${cats.map(c=>{const t=todo.filter(i=>i.cat===c).reduce((a,i)=>a+i.cost,0);return`<div class="kv"><span>${esc(c||'Other')}</span><b>${$$(t)}</b></div>`}).join('')}</div>
+   <div class="card"><h3>To buy</h3><div class="scrollbox">${cats.map(c=>`<div class="cat"><span>${esc(c||'Other')}</span></div><ul class="check">${todo.filter(i=>i.cat===c).map(i=>chk('home',i,i.item)).join('')}</ul>`).join('')}</div>
+   <details class="had"><summary>${h.length-todo.length} already in the house</summary><ul class="check scrollbox">${h.filter(i=>i.done).map(i=>chk('home',i,i.item)).join('')}</ul></details></div>`;
+}
+
+/* ---------- future ---------- */
+function proj(acc,match,inc,start,end){const out=[];const b=acc.map(()=>0);for(let y=start,k=0;y<=end;y++,k++){acc.forEach((a,i)=>{let c=a.m*12*(1+a.g)**k;if(i===0)c+=match*inc*1.03**k;b[i]=b[i]*(1+a.r)+c*(1+a.r/2)});out.push({y,t:b.reduce((x,z)=>x+z,0),parts:[...b]})}return out}
+let RT;
+function renderFuture(){
+  RT=ret();const inc=(B.people.find(p=>/luke/i.test(p.name))||B.people[0]||{gross:0}).gross;
+  const st=LS.__ret||{};const acc=RT.acc.map((a,i)=>({...a,m:st['m'+i]??a.m,r:i<3&&st.r!=null?st.r:a.r}));const end=st.end||RT.end;
+  const plan=proj(RT.acc,RT.match,inc,RT.start,Math.max(end,RT.end));
+  const planEnd=plan.find(p=>p.y===RT.end).t,f=RT.total?RT.total/planEnd:1;
+  const what=proj(acc,RT.match,inc,RT.start,end),W=what.at(-1).t*f,P=(plan.find(p=>p.y===end)||plan.at(-1)).t*f;
+  $('futh').textContent=`On plan, you retire in ${RT.end} with ${short(RT.total||planEnd)}`;
+  $('fkpi').innerHTML=`<div><b class="dn">${short(W)}</b><span class="mute small">what-if in ${end}</span></div><div><b>${W>=P?'+':'−'}${short(Math.abs(W-P))}</b><span class="mute small">vs. plan</span></div><div><b>${short(W*.04)}/yr</b><span class="mute small">about, at 4% withdrawal</span></div>`;
+  const max=Math.max(...what.map(x=>x.t),...plan.filter(p=>p.y<=end).map(p=>p.t))*f;
+  $('chart').innerHTML=what.map((x,i)=>`<div class="c" title="${x.y}: ${short(x.t*f)}"><i style="height:${plan[i].t*f/max*100}%"></i><b style="height:${x.t*f/max*100}%"></b></div>`).join('');
+  $('axis').innerHTML=`<span>${RT.start}</span><span>${Math.round((RT.start+end)/2)}</span><span>${end}</span>`;
+  const sl=(id,l,v,min,max,step,fmt)=>`<div class="sl"><div class="top"><span>${l}</span><b id="${id}-v">${fmt(v)}</b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${l}"></div>`;
+  if(!$('rs-end')){
+    $('sliders').innerHTML=`<h3>What if</h3>${acc.map((a,i)=>sl('rs-m'+i,a.n+' a month',a.m,0,3000,50,v=>$$(+v))).join('')}
+     ${sl('rs-r','Market return',acc[0].r*100,3,11,.5,v=>(+v).toFixed(1)+'%')}${sl('rs-end','Retire in',end,RT.start+5,RT.start+40,1,v=>v)}
+     <button id="rs-reset" style="margin-top:14px">Back to my plan</button>`;
+    $('sliders').addEventListener('input',e=>{const id=e.target.id;if(!id.startsWith('rs-'))return;const s=LS.__ret||(LS.__ret={});const v=+e.target.value;
+      if(id==='rs-r')s.r=v/100;else if(id==='rs-end')s.end=v;else s[id.slice(3)]=v;save();$(id+'-v').textContent=id==='rs-r'?v.toFixed(1)+'%':id==='rs-end'?v:$$(v);renderFuture()});
+    $('rs-reset').addEventListener('click',()=>{delete LS.__ret;save();$('sliders').innerHTML='';renderFuture()});
+  }
+  const parts=plan.find(p=>p.y===RT.end).parts.map(x=>x*f),ptot=parts.reduce((a,b)=>a+b,0);
+  $('acct').innerHTML=RT.acc.map((a,i)=>`<div class="strip" style="margin-top:10px"><div class="top"><span>${a.n} <span class="mute small">${$$(a.m)}/mo at ${(a.r*100).toFixed(1)}%</span></span><span style="font-weight:600">${short(parts[i])}</span></div><div class="bar" style="height:10px"><span class="${i===3?'s':''}" style="width:${parts[i]/ptot*100}%"></span></div></div>`).join('')
+   +(RT.contrib?`<p class="note">${short(RT.contrib)} put in, ${short(RT.returns)} from growth. You plan to spend about ${$$(RT.spend)} a year in today's dollars.</p>`:'');
+  const cur=B.invested;
+  $('ladder').innerHTML=RT.ladder.map(x=>`<div><span>${esc(x.l)}</span><div class="bar"><span class="${cur>=x.v?'':'s'}" style="width:${Math.min(100,cur/x.v*100)}%"></span></div><span style="font-weight:600">${short(x.v)}</span></div>`).join('')
+   +(cur&&RT.ladder.length?`<p class="note">You have ${$$(cur)} invested and saved today, ${Math.round(cur/RT.ladder[0].v*100)}% of the first milestone.</p>`:'');
+}
+
+/* ---------- taxes ---------- */
+function renderTax(){
+  const t=tax(),tot=t.reduce((a,i)=>a+i.amt,0);
+  $('taxh').textContent=`${$$(tot,2)} in write-offs for 2026`;
+  $('taxt').innerHTML=`<thead><tr><th>Expense</th><th>Date</th><th>Whose</th><th style="text-align:end">Amount</th></tr></thead><tbody>${t.length?t.map(i=>`<tr><td>${esc(i.what)}${i.det?`<div class="small mute">${esc(i.det)}</div>`:''}</td><td>${esc(i.d)}</td><td>${esc(i.who)}</td><td class="n">${$$(i.amt,2)}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">Nothing logged yet. Add your first write-off here.</td></tr>'}</tbody>`;
+}
+
+function renderAll(){renderToday();renderIncome();renderBudget();renderLoans();renderCash();renderWed();renderPlan();renderNeeds();renderFuture();renderTax()}
+
+/* ---------- tabs ---------- */
+const VIEWS=['today','income','budget','goals','house','future','taxes'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  scrollTo(0,0)}
+addEventListener('hashchange',route);
+const SEG=LS.__seg||{};
+function seg(g,p){const box=document.querySelector(`.seg[data-g="${g}"]`);if(!$('p-'+p))p=box.querySelector('button').dataset.p;box.querySelectorAll('button').forEach(b=>{const on=b.dataset.p===p;b.setAttribute('aria-selected',on);$('p-'+b.dataset.p).classList.toggle('on',on)});SEG[g]=p;LS.__seg=SEG;save()}
+document.querySelectorAll('.seg').forEach(s=>seg(s.dataset.g,SEG[s.dataset.g]||s.querySelector('button').dataset.p));
+
+document.addEventListener('click',e=>{
+  const sb=e.target.closest('.seg button');if(sb){seg(sb.parentElement.dataset.g,sb.dataset.p);return}
+  const b=e.target.closest('button.step');if(b){const k=b.dataset.k,it=B.items.find(i=>i.name===k);let n=(LS[k]||0)+ +b.dataset.d;if(it&&it.amt+n<0)n=-it.amt;LS[k]=n;if(!n)delete LS[k];save();renderBudget();[...document.querySelectorAll('button.step')].find(x=>x.dataset.k===k&&x.dataset.d===b.dataset.d)?.focus();return}
+  if(e.target.id==='reset'){Object.keys(LS).forEach(k=>{if(!k.startsWith('__'))delete LS[k]});save();renderBudget();toast('Back to your sheet’s numbers');return}
+  const hp=e.target.closest('button[data-hp],button[data-dp]');if(hp&&HD){if(hp.dataset.hp){HD.price=Math.max(0,HD.price+ +hp.dataset.hp);HD.down=Math.round(HD.price*(HD._dp??.1))}else{HD._dp=+hp.dataset.dp/100;HD.down=Math.round(HD.price*HD._dp)}hsync('');return}
+  const ib=e.target.closest('button[data-inc]');if(ib){const i=+ib.dataset.inc;draft[i]=ib.hasAttribute('data-reset')?B.people[i].gross:ib.dataset.r?Math.round(draft[i]*(1+ +ib.dataset.r)):Math.max(0,draft[i]+ +ib.dataset.a);$('inc-'+i).value=draft[i];incCalc()}
+});
+
+if(!$('tx-date').value)$('tx-date').value=iso(today());
+route();
+
+/* ---------- Google sign-in + Sheets API ---------- */
+const SCOPE='https://www.googleapis.com/auth/spreadsheets email',API='https://sheets.googleapis.com/v4/spreadsheets/'+SID,RURI=location.origin+location.pathname;
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let TOK=ls.get('mb-tok'),lastAt=null,loading=false;
+const tokOk=()=>TOK&&TOK.exp>Date.now()+60e3;
+function toast(m,bad){const t=$('toast');t.textContent=m;t.className='on'+(bad?' bad':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className=bad?'bad':'',3600)}
+function status(short,long,cls){$('stxt').innerHTML=`${esc(short)}<span class="long">${long?' · '+esc(long):''}</span>`;$('status').title=long||short;$('status').className=cls||''}
+const when=d=>{const t=today();return (d>=t?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ')+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+function gate(msg){$('gmsg').textContent=msg||'Sign in with the Google account that can open your budget sheet.';$('gate').hidden=false;$('gtip').hidden=!(navigator.standalone===false&&/iPhone|iPad|iPod/.test(navigator.userAgent))}
+function needSync(why){$('allow').style.display='inline-flex';status('Not synced',why||'tap Sync to sign in','warn')}
+function signIn(silent){
+  if(!CID){gate('Almost ready: add your Google client ID to config.js (see the setup guide).');return}
+  const st=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('mb-state',st);ls.set('mb-tab',location.hash.slice(1)||'today');
+  const q=new URLSearchParams({client_id:CID,redirect_uri:RURI,response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st});
+  const hint=ls.get('mb-hint');if(hint)q.set('login_hint',hint);if(silent)q.set('prompt','none');
+  try{sessionStorage.setItem('mb-silent','1')}catch(e){}
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q;
+}
+/* coming back from Google */
+(function(){const h=location.hash;if(!/access_token=|error=/.test(h))return;const q=new URLSearchParams(h.slice(1));
+  if(q.get('state')&&q.get('state')===ls.get('mb-state')&&q.get('access_token')){TOK={t:q.get('access_token'),exp:Date.now()+(+q.get('expires_in')||3600)*1000};ls.set('mb-tok',TOK)}
+  else if(q.get('error')&&!/login_required|interaction_required|consent_required/.test(q.get('error')))setTimeout(()=>toast('Google sign-in didn’t finish ('+q.get('error')+'). Try again.',true),300);
+  ls.del('mb-state');history.replaceState(null,'',location.pathname+'#'+(ls.get('mb-tab')||'today'));
+})();
+async function api(path,opt={}){
+  if(!tokOk())throw{auth:1,msg:'Sign in again to sync'};
+  let r;try{r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+TOK.t,'Content-Type':'application/json'}})}catch(e){throw{msg:'No connection. Your last-synced numbers are still here.'}}
+  if(r.ok)return r.json();
+  let m='';try{m=(await r.json()).error?.message||''}catch(e){}
+  if(r.status===401){TOK=null;ls.del('mb-tok');throw{auth:1,msg:'Your sign-in expired. Tap Sync.'}}
+  if(r.status===403&&/has not been used|is disabled/i.test(m))throw{msg:'Turn on the Google Sheets API in your Google Cloud project, then try again.'};
+  if(r.status===403)throw{msg:'This Google account can’t open the budget sheet. Ask for it to be shared with you as an Editor.',stop:1};
+  if(r.status===404)throw{msg:'The budget sheet wasn’t found. Check sheetId in config.js.',stop:1};
+  throw{msg:`Google Sheets didn’t answer (${r.status}). Try again in a minute.`};
+}
+async function load(){
+  if(loading)return;loading=true;status('Syncing','reading your sheet','');
+  try{const keys=Object.keys(RANGES);const j=await api('/values:batchGet?'+keys.map(k=>'ranges='+encodeURIComponent(RANGES[k])).join('&'));
+    keys.forEach((k,i)=>raw[k]=(j.valueRanges?.[i]?.values)||[]);if(!ls.get('mb-hint'))fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(TOK.t)).then(r=>r.json()).then(x=>x.email&&ls.set('mb-hint',x.email)).catch(()=>{});lastAt=new Date();ls.set('mb-cache',{at:+lastAt,raw});
+    $('gate').hidden=true;$('allow').style.display='none';status('Live',`synced ${when(lastAt)}`,'live');
+    const y=scrollY,f=document.activeElement?.id;const keep=draft&&B&&B.people.some((p,i)=>Math.abs(draft[i]-p.gross)>=.005)?draft:null;
+    renderAll();if(keep){draft=keep;renderIncome()}scrollTo(0,y);if(f&&$(f))$(f).focus();
+  }catch(e){if(e.auth){raw.budget?needSync(e.msg):gate(e.msg)}else if(e.stop&&!raw.budget)gate(e.msg);else{status(lastAt?'Offline':'Error',e.msg,'warn');toast(e.msg,true)}}
+  finally{loading=false}
+}
+async function write(tool,input,ok){
+  if(!tokOk()){needSync('sign in to save');toast('Your sign-in expired. Tap Sync, then try again.',true);return false}
+  const{range,values}=input,r=encodeURIComponent(range);
+  try{if(tool==='append_values')await api(`/values/${r}:append?valueInputOption=USER_ENTERED&insertDataOption=OVERWRITE`,{method:'POST',body:JSON.stringify({values})});
+    else await api(`/values/${r}?valueInputOption=USER_ENTERED`,{method:'PUT',body:JSON.stringify({values})});
+    toast(ok);setTimeout(load,700);return true}
+  catch(e){toast(e.msg||'Couldn’t save to your sheet.',true);if(e.auth)needSync();return false}
+}
+$('allow').addEventListener('click',()=>signIn(false));
+$('gbtn').addEventListener('click',()=>signIn(false));
+$('refresh').addEventListener('click',()=>tokOk()?load():signIn(false));
+$('signout').addEventListener('click',()=>{if(TOK)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(TOK.t),{method:'POST'}).catch(()=>{});TOK=null;['mb-tok','mb-cache','mb-hint'].forEach(ls.del);Object.keys(raw).forEach(k=>delete raw[k]);gate('Signed out. Your numbers were removed from this phone.')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tokOk()&&(!lastAt||Date.now()-lastAt>120000))load()});
+/* boot */
+{const c=ls.get('mb-cache');if(c?.raw?.budget){Object.assign(raw,c.raw);lastAt=new Date(c.at);renderAll();status('Saved',`last synced ${when(lastAt)}`,'')}
+  let triedSilent=false;try{triedSilent=sessionStorage.getItem('mb-silent')==='1'}catch(e){}
+  if(!CID)gate('Almost ready: add your Google client ID to config.js (see the setup guide).');
+  else if(tokOk())load();
+  else if(raw.budget&&!triedSilent)signIn(true);
+  else if(raw.budget)needSync();
+  else gate();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+document.addEventListener('change',async e=>{const x=e.target;if(!x.matches('ul.check input'))return;
+  const k=x.dataset.k,row=+x.dataset.row,on=x.checked,tab=k==='wed'?'Wedding':'Initail Home Needs',ci=k==='wed'?2:3;
+  const v=raw[k];(v[row-1]||(v[row-1]=[]))[ci]=on?'TRUE':'FALSE';k==='wed'?renderWed():renderNeeds();
+  const okd=await write('update_values',{range:`'${tab}'!${COLS[ci]}${row}`,values:[[on]]},on?'Checked off in your sheet':'Unchecked in your sheet');
+  if(!okd){v[row-1][ci]=on?'FALSE':'TRUE';k==='wed'?renderWed():renderNeeds()}});
+async function logPayment(e){e.preventDefault();const who=+$('lf-who').value,amt=+$('lf-amt').value,d=$('lf-date').value;if(!amt||!d)return;
+  $('lf-go').disabled=true;
+  const ok=await write('append_values',{range:who?"'Student Loans'!D3:E":"'Student Loans'!A3:B",values:[[amt,us(d)]]},`Logged ${$$(amt)} for ${L.names[who]}. Nice work.`);
+  if(ok){const v=raw.loans;let r=3;while(num(cell(v,r,who?3:0)))r++;v[r]=v[r]||[];v[r][who?3:0]='$'+amt;v[r][who?4:1]=us(d);renderAll()}else $('lf-go').disabled=false}
+$('taxf').addEventListener('submit',async e=>{e.preventDefault();const r=[$('tx-what').value.trim(),+$('tx-amt').value,us($('tx-date').value),$('tx-who').value,$('tx-det').value.trim()];if(!r[0]||!r[1])return;
+  $('tx-go').disabled=true;const ok=await write('append_values',{range:"'Tax Write offs 2026'!A1:E",values:[r]},`Added ${r[0]} to your write-offs`);$('tx-go').disabled=false;
+  if(ok){raw.tax.push([r[0],'$'+r[1],r[2],r[3],r[4]]);renderTax();$('taxf').reset();$('tx-date').value=iso(today())}});
+}
+</script>
+
+</body>
+</html>
